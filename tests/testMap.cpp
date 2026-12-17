@@ -7,10 +7,14 @@
 #include "libsiedler2/Archiv.h"
 #include "libsiedler2/ArchivItem_Map.h"
 #include "libsiedler2/ArchivItem_Map_Header.h"
+#include "libsiedler2/ErrorCodes.h"
 #include "libsiedler2/libsiedler2.h"
 #include "s25util/tmpFile.h"
 #include <boost/filesystem.hpp>
 #include <boost/test/unit_test.hpp>
+#include <sstream>
+#include <string>
+#include <utility>
 
 namespace bfs = boost::filesystem;
 
@@ -49,6 +53,28 @@ BOOST_AUTO_TEST_CASE(ReadFaultyWLD)
     BOOST_TEST_REQUIRE(libsiedler2::load(mapPath, act) == 0);
     BOOST_TEST_REQUIRE(libsiedler2::write(mapOutPath, act) == 0);
     BOOST_TEST(testFilesEqual(mapOutPath, okMapPath));
+}
+
+BOOST_AUTO_TEST_CASE(ReadMapWithoutEndMarker)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    map.extraInfo = {{1, 2, 3}, {4, 5, 6}};
+    std::stringstream fullFile;
+    BOOST_TEST_REQUIRE(map.write(fullFile) == 0);
+    const std::string content = fullFile.str();
+
+    // Missing: only the end marker, also a part of the last animal, the whole list
+    for(const auto& [missingBytes, numAnimals] : {std::pair(1u, 2u), std::pair(2u, 1u), std::pair(11u, 0u)})
+    {
+        std::istringstream file(content.substr(0, content.size() - missingBytes));
+        libsiedler2::ArchivItem_Map loadedMap;
+        BOOST_TEST(loadedMap.load(file, false) == libsiedler2::ErrorCode::UNEXPECTED_EOF);
+        BOOST_TEST(loadedMap.extraInfo.size() == numAnimals);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(CreateAndModifyMap)

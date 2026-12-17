@@ -124,9 +124,11 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
     {
         ExtraAnimalInfo info;
         fs >> info.id;
-        if(info.id == 0xFF)
+        if(!fs || info.id == 0xFF)
             break;
         fs >> info.x >> info.y;
+        if(!fs)
+            break;
         extraInfo.push_back(info);
     }
 
