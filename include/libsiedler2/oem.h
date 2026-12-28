@@ -7,9 +7,11 @@
 #include <string>
 
 namespace libsiedler2 {
-/// Wandelt einen String vom ANSI ins OEM Format um.
+/// Convert a string from ANSI (Windows-1252) to OEM (CP437).
+/// Characters that don't exist in OEM become a similar one or '\0'
 std::string AnsiToOem(const std::string& from);
 
-/// Wandelt einen String vom OEM ins ANSI Format um.
+/// Convert a string from OEM (CP437) to ANSI (Windows-1252).
+/// Characters that don't exist in ANSI become '\0'
 std::string OemToAnsi(const std::string& from);
 } // namespace libsiedler2
