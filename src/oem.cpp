@@ -36,7 +36,7 @@ static constexpr auto createOem2AnsiTab()
 static constexpr auto oem2ansi_tab = createOem2AnsiTab();
 
 /// Convert characters >= 128 with the given table and keep the others
-static std::string convertWithTable(std::string text, const std::array<uint8_t, ansi2oem_tab.size()>& table)
+static std::string convertWithTable(std::string text, const std::array<uint8_t, 128>& table)
 {
     for(char& c : text)
     {
