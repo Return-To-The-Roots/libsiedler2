@@ -134,6 +134,16 @@ int ArchivItem_Map::write(std::ostream& file) const
 
     if(!header)
         return ErrorCode::WRONG_ARCHIVE;
+
+    // A map can't be loaded if its size differs from the size of its layers
+    const size_t numNodes = size_t(header->getWidth()) * size_t(header->getHeight());
+    for(size_t i = 1; i < size(); ++i)
+    {
+        const auto* layer = dynamic_cast<const ArchivItem_Raw*>(get(i));
+        if(layer && layer->getData().size() != numNodes)
+            return ErrorCode::WRONG_ARCHIVE;
+    }
+
     int ec = header->write(file);
     if(ec)
         return ec;
@@ -155,7 +165,6 @@ int ArchivItem_Map::write(std::ostream& file) const
         if(layer)
         {
             fs << uint16_t(1);
-            assert(layer->getData().size() == size_t(header->getWidth()) * size_t(header->getHeight()));
             // Size is written in layer
             ec = layer->write(file, true);
             if(ec)

@@ -216,6 +216,32 @@ BOOST_AUTO_TEST_CASE(ReadDamagedMap)
     unusedLayer[firstLayerPos + 10] = 0;
     unusedLayer.erase(firstLayerPos + layerHeaderSize, header.getWidth() * header.getHeight());
     BOOST_TEST(loadMap(unusedLayer) == libsiedler2::ErrorCode::NONE);
+
+    // Maps with unused layers can be written
+    std::istringstream unusedLayerFile(unusedLayer);
+    BOOST_TEST_REQUIRE(map.load(unusedLayerFile, false) == libsiedler2::ErrorCode::NONE);
+    std::ostringstream writtenFile;
+    BOOST_TEST(map.write(writtenFile) == libsiedler2::ErrorCode::NONE);
+}
+
+BOOST_AUTO_TEST_CASE(DontWriteMapWithWrongSize)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+
+    std::stringstream file;
+    map.getHeader().setWidth(30);
+    BOOST_TEST(map.write(file) == libsiedler2::ErrorCode::WRONG_ARCHIVE);
+    map.getHeader().setWidth(32);
+    map.getLayer(libsiedler2::MapLayer::Lakes).pop_back();
+    BOOST_TEST(map.write(file) == libsiedler2::ErrorCode::WRONG_ARCHIVE);
+    BOOST_TEST(file.str().empty());
+
+    map.getLayer(libsiedler2::MapLayer::Lakes).push_back(0);
+    BOOST_TEST(map.write(file) == libsiedler2::ErrorCode::NONE);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
