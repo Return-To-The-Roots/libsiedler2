@@ -30,7 +30,7 @@ std::string AnsiToOem(const std::string& from)
         auto C = (uint8_t)from[x];
 
         // ab char 128 nötig
-        if(C > 128)
+        if(C >= 128)
             result[x] = (char)ansi2oem_tab[C & 0x7F];
         else
             result[x] = from[x];
@@ -45,7 +45,7 @@ std::string OemToAnsi(const std::string& from)
     // und string umwandeln
     for(uint32_t x = 0; x < from.size(); ++x)
     {
-        if((uint8_t)from[x] > 128)
+        if((uint8_t)from[x] >= 128)
         {
             for(int i = 0x83; i < 256; ++i)
             {
