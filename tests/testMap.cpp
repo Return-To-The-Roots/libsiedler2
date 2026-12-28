@@ -117,6 +117,7 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     header.setPlayerHQ(1, 6, 8);
     header.setPlayerHQ(2, 13, 17);
     header.setPlayerHQ(3, 23, 47);
+    header.setMarkedInvalid(true);
     map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
     using libsiedler2::MapLayer;
     for(unsigned i = 0; i <= static_cast<unsigned>(MapLayer::Lakes); ++i)
@@ -134,6 +135,7 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     BOOST_TEST_REQUIRE(libsiedler2::load(tmpMap.filePath, act) == 0);
     const auto* newMap = dynamic_cast<const libsiedler2::ArchivItem_Map*>(act[0]);
     BOOST_TEST_REQUIRE(newMap);
+    BOOST_TEST(newMap->getHeader().isMarkedInvalid());
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Altitude, 10) == 5);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Altitude, 13, 17) == 42);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Resources, 11) == 7);

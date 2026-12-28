@@ -45,6 +45,11 @@ public:
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
     void getPlayerHQ(uint32_t player, uint16_t& x, uint16_t& y) const;
 
+    /// Return whether the map is marked as invalid.
+    /// The S2 editor marks maps in which it finds an error, but valid maps may be marked too
+    bool isMarkedInvalid() const { return isInvalid != 0; }
+    void setMarkedInvalid(bool invalid) { isInvalid = invalid ? 1 : 0; }
+
     bool hasExtraWord() const { return hasExtraWord_; }
 
 private:
