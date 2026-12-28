@@ -21,9 +21,9 @@ static constexpr std::array<uint8_t, 128> ansi2oem_tab = {
 };
 
 /// Invert ansi2oem_tab. Characters that don't exist in ANSI are 0
-static constexpr std::array<uint8_t, 128> createOem2AnsiTab()
+static constexpr auto createOem2AnsiTab()
 {
-    std::array<uint8_t, 128> result{};
+    std::array<uint8_t, ansi2oem_tab.size()> result{};
     for(unsigned i = 0; i < ansi2oem_tab.size(); ++i)
     {
         // Only OEM characters >= 128 are converted back to ANSI
@@ -33,10 +33,10 @@ static constexpr std::array<uint8_t, 128> createOem2AnsiTab()
     return result;
 }
 
-static constexpr std::array<uint8_t, 128> oem2ansi_tab = createOem2AnsiTab();
+static constexpr auto oem2ansi_tab = createOem2AnsiTab();
 
 /// Convert characters >= 128 with the given table and keep the others
-static std::string convertWithTable(std::string text, const std::array<uint8_t, 128>& table)
+static std::string convertWithTable(std::string text, const std::array<uint8_t, ansi2oem_tab.size()>& table)
 {
     for(char& c : text)
     {
