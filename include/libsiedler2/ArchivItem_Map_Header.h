@@ -11,12 +11,31 @@
 #include <string>
 
 namespace libsiedler2 {
+/// Connected area of land or water. S2 uses these areas, e.g. for ships
+struct MapArea
+{
+    enum class Type : uint8_t
+    {
+        Unused = 0,
+        Land = 1,
+        Water = 2
+    };
+    Type type = Type::Unused;
+    /// First point of the area, searching row by row from the top left
+    uint16_t x = 0, y = 0;
+    /// Number of points
+    uint32_t size = 0;
+};
+
 /// Klasse für einen Mapheader.
 class ArchivItem_Map_Header : public ArchivItem
 {
 public:
     /// Maximum number of players supported in the map header
     static constexpr unsigned maxPlayers = 7; // S2 supports only 7 players
+
+    /// The map file always contains this many areas, unused ones have the type Unused
+    static constexpr unsigned maxAreas = 250;
 
     ArchivItem_Map_Header();
     ~ArchivItem_Map_Header() override;
@@ -45,6 +64,10 @@ public:
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
     void getPlayerHQ(uint32_t player, uint16_t& x, uint16_t& y) const;
 
+    /// Get an area by its index. MapLayer::Lakes contains this index for each point of the map, or 0xFE for none
+    const MapArea& getArea(unsigned index) const;
+    void setArea(unsigned index, const MapArea& area);
+
     /// Return whether the map is marked as invalid.
     /// The S2 editor marks maps in which it finds an error, but valid maps may be marked too
     bool isMarkedInvalid() const { return isInvalid != 0; }
@@ -61,8 +84,7 @@ private:
     std::array<uint16_t, maxPlayers> playerHQx{}, playerHQy{};
     uint8_t isInvalid = 0;
     std::array<uint8_t, maxPlayers> playerFaces{};
-    /// 250 entries with: uint8 Type(0:Unused, 1:water, 2:land), uint16 x,y, uint32 size
-    std::array<uint8_t, 250 * 9> areaInfos{};
+    std::array<MapArea, maxAreas> areas{};
     bool hasExtraWord_ = false;
 };
 } // namespace libsiedler2

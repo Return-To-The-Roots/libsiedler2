@@ -64,7 +64,13 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
 
     fs >> isInvalid; // This should be checked, but it seems some editors wrongly leave it set
 
-    fs >> playerFaces >> areaInfos;
+    fs >> playerFaces;
+    for(MapArea& area : areas)
+    {
+        uint8_t type = 0;
+        fs >> type >> area.x >> area.y >> area.size;
+        area.type = static_cast<MapArea::Type>(type);
+    }
 
     uint16_t headerSig;
     fs >> headerSig;
@@ -146,7 +152,9 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
 
     fs << isInvalid; // This should be checked, but it seems some editors wrongly leave it set
 
-    fs << playerFaces << areaInfos;
+    fs << playerFaces;
+    for(const MapArea& area : areas)
+        fs << static_cast<uint8_t>(area.type) << area.x << area.y << area.size;
 
     // Header sig
     fs << uint16_t(0x2711) << uint32_t(0);
@@ -278,4 +286,29 @@ void libsiedler2::ArchivItem_Map_Header::getPlayerHQ(const uint32_t player, uint
         throw std::range_error("Only " + std::to_string(maxPlayers) + " players allowed!");
     x = playerHQx[player];
     y = playerHQy[player];
+}
+
+/**
+ * Gets an entry from the list of land and water areas.
+ *
+ * @param index position in the list (0-249)
+ */
+const libsiedler2::MapArea& libsiedler2::ArchivItem_Map_Header::getArea(const unsigned index) const
+{
+    if(index >= areas.size())
+        throw std::range_error("Only " + std::to_string(maxAreas) + " areas allowed!");
+    return areas[index];
+}
+
+/**
+ * Sets an entry in the list of land and water areas.
+ *
+ * @param index position in the list (0-249)
+ * @param area new values of the entry
+ */
+void libsiedler2::ArchivItem_Map_Header::setArea(const unsigned index, const MapArea& area)
+{
+    if(index >= areas.size())
+        throw std::range_error("Only " + std::to_string(maxAreas) + " areas allowed!");
+    areas[index] = area;
 }
