@@ -8,8 +8,8 @@
 
 namespace libsiedler2 {
 
-/// Konvertiertabelle von ANSI nach OEM, beginnend bei char 128
-static const std::array<uint8_t, 128> ansi2oem_tab = {
+/// Conversion table from ANSI to OEM, starting at character 128
+static constexpr std::array<uint8_t, 128> ansi2oem_tab = {
   /*0080:*/ 0x00, 0x00, 0x00, 0x9F, 0x00, 0x00, 0x00, 0xD8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   /*0090:*/ 0x00, 0x60, 0x27, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   /*00A0:*/ 0xFF, 0xAD, 0x9B, 0x9C, 0x0F, 0x9D, 0x7C, 0x15, 0x22, 0x63, 0xA6, 0xAE, 0xAA, 0x2D, 0x52, 0x00,
@@ -20,45 +20,41 @@ static const std::array<uint8_t, 128> ansi2oem_tab = {
   /*00F0:*/ 0x64, 0xA4, 0x95, 0xA2, 0x93, 0x6F, 0x94, 0xF6, 0x6F, 0x97, 0xA3, 0x96, 0x81, 0x79, 0x00, 0x98,
 };
 
-std::string AnsiToOem(const std::string& from)
+/// Invert ansi2oem_tab. Characters that don't exist in ANSI are 0
+static constexpr std::array<uint8_t, 128> createOem2AnsiTab()
 {
-    std::string result(from.size(), '\0');
-
-    // und string umwandeln
-    for(uint32_t x = 0; x < from.size(); x++)
+    std::array<uint8_t, 128> result{};
+    for(unsigned i = 0; i < ansi2oem_tab.size(); ++i)
     {
-        auto C = (uint8_t)from[x];
-
-        // ab char 128 nötig
-        if(C >= 128)
-            result[x] = (char)ansi2oem_tab[C & 0x7F];
-        else
-            result[x] = from[x];
+        // Only OEM characters >= 128 are converted back to ANSI
+        if(ansi2oem_tab[i] >= 128)
+            result[ansi2oem_tab[i] - 128] = static_cast<uint8_t>(i + 128);
     }
     return result;
 }
 
+static constexpr std::array<uint8_t, 128> oem2ansi_tab = createOem2AnsiTab();
+
+/// Convert characters >= 128 with the given table and keep the others
+static std::string convertWithTable(std::string text, const std::array<uint8_t, 128>& table)
+{
+    for(char& c : text)
+    {
+        const auto byte = static_cast<uint8_t>(c);
+        if(byte >= 128)
+            c = static_cast<char>(table[byte - 128]);
+    }
+    return text;
+}
+
+std::string AnsiToOem(const std::string& from)
+{
+    return convertWithTable(from, ansi2oem_tab);
+}
+
 std::string OemToAnsi(const std::string& from)
 {
-    std::string result(from.size(), '\0');
-
-    // und string umwandeln
-    for(uint32_t x = 0; x < from.size(); ++x)
-    {
-        if((uint8_t)from[x] >= 128)
-        {
-            for(int i = 0x83; i < 256; ++i)
-            {
-                if((uint8_t)from[x] == ansi2oem_tab[i - 0x80])
-                {
-                    result[x] = (char)i;
-                    break;
-                }
-            }
-        } else
-            result[x] = from[x];
-    }
-    return result;
+    return convertWithTable(from, oem2ansi_tab);
 }
 
 } // namespace libsiedler2
