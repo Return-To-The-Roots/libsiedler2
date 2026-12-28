@@ -82,14 +82,11 @@ public:
     std::vector<ExtraAnimalInfo> extraInfo;
 
 protected:
-    ArchivItem_Map(const ArchivItem_Map& other);
+    ArchivItem_Map(const ArchivItem_Map& other) = default;
 
 public:
     ArchivItem_Map(ArchivItem_Map&&) = delete;
     ArchivItem_Map& operator=(const ArchivItem_Map& other) = delete;
     ArchivItem_Map& operator=(ArchivItem_Map&&) = delete;
-
-private:
-    ArchivItem_Map_Header* header_;
 };
 } // namespace libsiedler2
