@@ -180,4 +180,42 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     BOOST_TEST(testFilesEqual(tmpMap.filePath, tmpMap2.filePath));
 }
 
+BOOST_AUTO_TEST_CASE(ReadDamagedMap)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    std::stringstream fullFile;
+    BOOST_TEST_REQUIRE(map.write(fullFile) == 0);
+    const std::string content = fullFile.str();
+
+    const auto loadMap = [](const std::string& fileContent) {
+        std::istringstream file(fileContent);
+        return libsiedler2::ArchivItem_Map().load(file, false);
+    };
+    constexpr unsigned firstLayerPos = 2352;
+    constexpr unsigned layerHeaderSize = 16;
+
+    // Offsets of the width, the height and the length in the header of the layer
+    for(const unsigned offset : {6, 8, 12})
+    {
+        std::string wrongSize = content;
+        wrongSize[firstLayerPos + offset]++;
+        BOOST_TEST(loadMap(wrongSize) == libsiedler2::ErrorCode::WRONG_FORMAT);
+    }
+
+    // The unknown value before the map size is ignored
+    std::string unknownValue = content;
+    unknownValue[firstLayerPos - 8] = 1;
+    BOOST_TEST(loadMap(unknownValue) == libsiedler2::ErrorCode::NONE);
+
+    // A multiplier of 0 (offset 10) marks a layer as unused, so it has no data and its length is ignored
+    std::string unusedLayer = content;
+    unusedLayer[firstLayerPos + 10] = 0;
+    unusedLayer.erase(firstLayerPos + layerHeaderSize, header.getWidth() * header.getHeight());
+    BOOST_TEST(loadMap(unusedLayer) == libsiedler2::ErrorCode::NONE);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

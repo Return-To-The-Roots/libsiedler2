@@ -85,7 +85,6 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
 
     uint32_t unknown; // Might be switch for int16_t or long header blocks in WORLD#.DAT files
     fs >> unknown;
-    assert(unknown == 0);
 
     fs >> width >> height;
 

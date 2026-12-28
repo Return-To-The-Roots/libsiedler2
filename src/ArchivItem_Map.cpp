@@ -79,22 +79,15 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
         // Multiplier of 0 means unused block and implies no data
         if(bHeader.multiplier == 0)
         {
-            assert(bHeader.blockLength == 0);
             push(nullptr);
             continue;
         }
         // Blocksize must match extents
         if(bHeader.blockLength != static_cast<uint32_t>(w) * static_cast<uint32_t>(h))
-        {
-            assert(false);
             return ErrorCode::WRONG_FORMAT;
-        }
         // If there is data, size must match
         if(bHeader.w != w || bHeader.h != h)
-        {
-            assert(false);
             return ErrorCode::WRONG_FORMAT;
-        }
 
         auto layer = getAllocator().create<ArchivItem_Raw>(BobType::Raw);
         if(auto ec = layer->load(file, bHeader.blockLength)) //-V522
