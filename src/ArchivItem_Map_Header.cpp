@@ -287,11 +287,6 @@ void libsiedler2::ArchivItem_Map_Header::getPlayerHQ(const uint32_t player, uint
     y = playerHQy[player];
 }
 
-/**
- * Gets an entry from the list of land and water areas.
- *
- * @param index position in the list (0-249)
- */
 const libsiedler2::MapArea& libsiedler2::ArchivItem_Map_Header::getArea(const unsigned index) const
 {
     if(index >= areas.size())
@@ -299,12 +294,6 @@ const libsiedler2::MapArea& libsiedler2::ArchivItem_Map_Header::getArea(const un
     return areas[index];
 }
 
-/**
- * Sets an entry in the list of land and water areas.
- *
- * @param index position in the list (0-249)
- * @param area new values of the entry
- */
 void libsiedler2::ArchivItem_Map_Header::setArea(const unsigned index, const MapArea& area)
 {
     if(index >= areas.size())

@@ -36,6 +36,8 @@ public:
 
     /// The map file always contains this many areas, unused ones have the type Unused
     static constexpr unsigned maxAreas = 250;
+    /// Value in MapLayer::Lakes for points that don't belong to an area
+    static constexpr uint8_t neitherLandNorWater = 0xFE;
 
     ArchivItem_Map_Header();
     ~ArchivItem_Map_Header() override;
@@ -64,8 +66,9 @@ public:
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
     void getPlayerHQ(uint32_t player, uint16_t& x, uint16_t& y) const;
 
-    /// Get an area by its index. MapLayer::Lakes contains this index for each point of the map, or 0xFE for none
+    /// Get an area by its index. MapLayer::Lakes contains this index for each point of the map, or neitherLandNorWater
     const MapArea& getArea(unsigned index) const;
+    /// Set an area by its index, which must be less than maxAreas
     void setArea(unsigned index, const MapArea& area);
 
     /// Return whether the map is marked as invalid.
