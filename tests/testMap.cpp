@@ -77,6 +77,32 @@ BOOST_AUTO_TEST_CASE(ReadMapWithoutEndMarker)
     }
 }
 
+BOOST_AUTO_TEST_CASE(ReusedMapHasNoOldAnimals)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    map.extraInfo = {{1, 2, 3}};
+    std::stringstream file;
+    BOOST_TEST_REQUIRE(map.write(file) == 0);
+
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    BOOST_TEST(map.extraInfo.empty());
+
+    BOOST_TEST_REQUIRE(map.load(file, false) == 0);
+    BOOST_TEST_REQUIRE(map.extraInfo.size() == 1u);
+    file.seekg(0);
+    BOOST_TEST_REQUIRE(map.load(file, true) == 0);
+    BOOST_TEST(map.extraInfo.empty());
+
+    map.extraInfo = {{1, 2, 3}};
+    std::istringstream emptyFile;
+    BOOST_TEST(map.load(emptyFile, false) != 0);
+    BOOST_TEST(map.extraInfo.empty());
+}
+
 BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
 {
     libsiedler2::ArchivItem_Map map;

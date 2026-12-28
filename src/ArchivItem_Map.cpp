@@ -45,6 +45,7 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
         return ErrorCode::FILE_NOT_ACCESSIBLE;
 
     clear();
+    extraInfo.clear();
 
     {
         auto header = getAllocator().create<ArchivItem_Map_Header>(BobType::MapHeader);
@@ -110,8 +111,6 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
 
         push(std::move(layer));
     }
-
-    extraInfo.clear();
 
     while(true)
     {
@@ -184,6 +183,7 @@ int ArchivItem_Map::write(std::ostream& file) const
 void ArchivItem_Map::init(std::unique_ptr<ArchivItem_Map_Header> header)
 {
     clear();
+    extraInfo.clear();
     if(!header)
         return;
     const size_t numNodes = header->getWidth() * header->getHeight();
