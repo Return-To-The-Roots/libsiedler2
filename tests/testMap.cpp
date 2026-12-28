@@ -198,11 +198,14 @@ BOOST_AUTO_TEST_CASE(ReadDamagedMap)
     constexpr unsigned firstLayerPos = 2352;
     constexpr unsigned layerHeaderSize = 16;
 
+    // The last layer is followed by the end marker of the animals.
+    // Wrong sizes are tested there, because in other layers they also make the next layer unreadable
+    const size_t lastLayerPos = content.size() - 1 - header.getWidth() * header.getHeight() - layerHeaderSize;
     // Offsets of the width, the height and the length in the header of the layer
     for(const unsigned offset : {6, 8, 12})
     {
         std::string wrongSize = content;
-        wrongSize[firstLayerPos + offset]++;
+        wrongSize[lastLayerPos + offset]++;
         BOOST_TEST(loadMap(wrongSize) == libsiedler2::ErrorCode::WRONG_FORMAT);
     }
 
@@ -211,10 +214,13 @@ BOOST_AUTO_TEST_CASE(ReadDamagedMap)
     unknownValue[firstLayerPos - 8] = 1;
     BOOST_TEST(loadMap(unknownValue) == libsiedler2::ErrorCode::NONE);
 
-    // A multiplier of 0 (offset 10) marks a layer as unused, so it has no data and its length is ignored
+    // A multiplier of 0 (offset 10) marks a layer as unused, so it must not have any data
     std::string unusedLayer = content;
     unusedLayer[firstLayerPos + 10] = 0;
     unusedLayer.erase(firstLayerPos + layerHeaderSize, header.getWidth() * header.getHeight());
+    BOOST_TEST(loadMap(unusedLayer) == libsiedler2::ErrorCode::WRONG_FORMAT);
+    // Set its length (offset 12) to 0
+    unusedLayer.replace(firstLayerPos + 12, 4, 4, '\0');
     BOOST_TEST(loadMap(unusedLayer) == libsiedler2::ErrorCode::NONE);
 
     // Maps with unused layers can be written

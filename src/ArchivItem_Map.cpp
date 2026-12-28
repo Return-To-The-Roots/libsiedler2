@@ -79,6 +79,8 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
         // Multiplier of 0 means unused block and implies no data
         if(bHeader.multiplier == 0)
         {
+            if(bHeader.blockLength != 0)
+                return ErrorCode::WRONG_FORMAT;
             push(nullptr);
             continue;
         }
