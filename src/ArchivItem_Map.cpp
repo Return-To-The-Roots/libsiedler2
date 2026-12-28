@@ -27,12 +27,7 @@ struct BlockHeader
 
 namespace libsiedler2 {
 
-ArchivItem_Map::ArchivItem_Map() : ArchivItem(BobType::Map), header_(nullptr) {}
-
-ArchivItem_Map::ArchivItem_Map(const ArchivItem_Map& other) : ArchivItem(other), Archiv(other)
-{
-    header_ = static_cast<ArchivItem_Map_Header*>(get(0));
-}
+ArchivItem_Map::ArchivItem_Map() : ArchivItem(BobType::Map) {}
 
 ArchivItem_Map::~ArchivItem_Map() = default;
 
@@ -50,7 +45,6 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
         return ErrorCode::FILE_NOT_ACCESSIBLE;
 
     clear();
-    header_ = nullptr;
 
     {
         auto header = getAllocator().create<ArchivItem_Map_Header>(BobType::MapHeader);
@@ -61,7 +55,6 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
             return ec;
 
         push(std::move(header));
-        header_ = static_cast<ArchivItem_Map_Header*>(get(0));
     }
 
     // nur der Header?
@@ -191,21 +184,20 @@ int ArchivItem_Map::write(std::ostream& file) const
 void ArchivItem_Map::init(std::unique_ptr<ArchivItem_Map_Header> header)
 {
     clear();
-    header_ = nullptr;
     if(!header)
         return;
+    const size_t numNodes = header->getWidth() * header->getHeight();
     alloc(NUM_SWD_LAYERS + 1u); // Include header
     set(0, std::move(header));
-    header_ = static_cast<ArchivItem_Map_Header*>(get(0));
-    const size_t numNodes = header_->getWidth() * header_->getHeight();
     for(unsigned i = 0; i < NUM_SWD_LAYERS; ++i)
         set(i + 1, std::make_unique<libsiedler2::ArchivItem_Raw>(std::vector<uint8_t>(numNodes)));
 }
 
 const libsiedler2::ArchivItem_Map_Header& ArchivItem_Map::getHeader() const
 {
-    assert(header_);
-    return *header_;
+    const auto* header = static_cast<const ArchivItem_Map_Header*>(get(0));
+    assert(header);
+    return *header;
 }
 
 const std::vector<uint8_t>& ArchivItem_Map::getLayer(MapLayer type) const
@@ -236,7 +228,7 @@ uint8_t ArchivItem_Map::getMapDataAt(MapLayer type, unsigned idx) const
 
 uint8_t ArchivItem_Map::getMapDataAt(MapLayer type, unsigned short x, unsigned short y) const
 {
-    return getMapDataAt(type, y * header_->getWidth() + x);
+    return getMapDataAt(type, y * getHeader().getWidth() + x);
 }
 
 void ArchivItem_Map::setMapDataAt(MapLayer type, unsigned idx, uint8_t value)
@@ -246,7 +238,7 @@ void ArchivItem_Map::setMapDataAt(MapLayer type, unsigned idx, uint8_t value)
 
 void ArchivItem_Map::setMapDataAt(MapLayer type, unsigned short x, unsigned short y, uint8_t value)
 {
-    setMapDataAt(type, y * header_->getWidth() + x, value);
+    setMapDataAt(type, y * getHeader().getWidth() + x, value);
 }
 
 } // namespace libsiedler2

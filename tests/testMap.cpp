@@ -99,6 +99,7 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     map.setMapDataAt(MapLayer::Altitude, 13, 17, 42);
     map.setMapDataAt(MapLayer::Resources, 11, 7);
     map.setMapDataAt(MapLayer::Resources, 19, 23, 24);
+    map.extraInfo = {{1, 2, 3}};
 
     TmpFile tmpMap(".wld");
     BOOST_TEST_REQUIRE(map.write(tmpMap.getStream()) == 0);
