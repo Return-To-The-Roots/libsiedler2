@@ -141,6 +141,9 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Resources, 11) == 7);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Resources, 19, 23) == 24);
 
+    map.getHeader().setMarkedInvalid(false);
+    BOOST_TEST(!map.getHeader().isMarkedInvalid());
+
     // Also test cloning
     auto clonedMapItem = clone(act[0]);
     BOOST_TEST_REQUIRE(!!clonedMapItem);

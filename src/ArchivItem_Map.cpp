@@ -200,6 +200,13 @@ const libsiedler2::ArchivItem_Map_Header& ArchivItem_Map::getHeader() const
     return *header;
 }
 
+libsiedler2::ArchivItem_Map_Header& ArchivItem_Map::getHeader()
+{
+    auto* header = static_cast<ArchivItem_Map_Header*>(get(0));
+    assert(header);
+    return *header;
+}
+
 const std::vector<uint8_t>& ArchivItem_Map::getLayer(MapLayer type) const
 {
     const auto* item = static_cast<const ArchivItem_Raw*>(get(static_cast<size_t>(type) + 1)); // 0 = header

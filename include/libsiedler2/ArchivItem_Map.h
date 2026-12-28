@@ -62,6 +62,8 @@ public:
 
     /// Return the map header
     const ArchivItem_Map_Header& getHeader() const;
+    /// Return the map header to change it. Its width and height must always match the layers
+    ArchivItem_Map_Header& getHeader();
 
     /// Get a layer of the map
     const std::vector<uint8_t>& getLayer(MapLayer type) const;
