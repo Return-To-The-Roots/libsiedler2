@@ -66,7 +66,8 @@ public:
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
     void getPlayerHQ(uint32_t player, uint16_t& x, uint16_t& y) const;
 
-    /// Get an area by its index. MapLayer::Lakes contains this index for each point of the map, or neitherLandNorWater
+    /// Get an area by its index, which must be less than maxAreas.
+    /// MapLayer::Lakes contains the index of the area for each point of the map, or neitherLandNorWater
     const MapArea& getArea(unsigned index) const;
     /// Set an area by its index, which must be less than maxAreas
     void setArea(unsigned index, const MapArea& area);

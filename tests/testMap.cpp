@@ -199,7 +199,7 @@ BOOST_AUTO_TEST_CASE(ReadDamagedMap)
     constexpr unsigned layerHeaderSize = 16;
 
     // The last layer is followed by the end marker of the animals.
-    // Wrong sizes are tested there, because in other layers they also make the next layer unreadable
+    // Wrong sizes are tested there, because a wrong length in an earlier layer would also fail at the next layer
     const size_t lastLayerPos = content.size() - 1 - header.getWidth() * header.getHeight() - layerHeaderSize;
     // Offsets of the width, the height and the length in the header of the layer
     for(const unsigned offset : {6, 8, 12})
