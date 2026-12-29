@@ -67,7 +67,7 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
     const uint16_t h = header.getHeight();
 
     libendian::EndianIStreamAdapter<false, std::istream&> fs(file);
-    for(uint32_t i = 1; i < 15; ++i)
+    for(unsigned i = 1; i <= NUM_SWD_LAYERS; ++i)
     {
         BlockHeader bHeader;
         fs >> bHeader.id >> bHeader.unknown >> bHeader.w >> bHeader.h >> bHeader.multiplier >> bHeader.blockLength;
@@ -136,16 +136,6 @@ int ArchivItem_Map::write(std::ostream& file) const
 
     if(!header)
         return ErrorCode::WRONG_ARCHIVE;
-
-    // A map can't be loaded if its size differs from the size of its layers
-    const size_t numNodes = size_t(header->getWidth()) * size_t(header->getHeight());
-    for(size_t i = 1; i < size(); ++i)
-    {
-        const auto* layer = dynamic_cast<const ArchivItem_Raw*>(get(i));
-        if(layer && layer->getData().size() != numNodes)
-            return ErrorCode::WRONG_ARCHIVE;
-    }
-
     int ec = header->write(file);
     if(ec)
         return ec;
@@ -160,12 +150,15 @@ int ArchivItem_Map::write(std::ostream& file) const
     bHeader.blockLength = 0;
 
     libendian::EndianOStreamAdapter<false, std::ostream&> fs(file);
-    for(uint32_t i = 1; i < std::max(15u, uint32_t(size())); ++i)
+    for(unsigned i = 1; i <= NUM_SWD_LAYERS; ++i)
     {
         const auto* layer = dynamic_cast<const ArchivItem_Raw*>(get(i));
         fs << bHeader.id << bHeader.unknown << bHeader.w << bHeader.h;
         if(layer)
         {
+            // A layer whose size doesn't match the header can't be loaded
+            if(layer->getData().size() != size_t(header->getWidth()) * size_t(header->getHeight()))
+                return ErrorCode::WRONG_ARCHIVE;
             fs << uint16_t(1);
             // Size is written in layer
             ec = layer->write(file, true);
