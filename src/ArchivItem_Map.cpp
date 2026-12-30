@@ -67,7 +67,7 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
     const uint16_t h = header.getHeight();
 
     libendian::EndianIStreamAdapter<false, std::istream&> fs(file);
-    for(uint32_t i = 1; i < 15; ++i)
+    for(unsigned i = 1; i <= NUM_SWD_LAYERS; ++i)
     {
         BlockHeader bHeader;
         fs >> bHeader.id >> bHeader.unknown >> bHeader.w >> bHeader.h >> bHeader.multiplier >> bHeader.blockLength;
@@ -79,22 +79,17 @@ int ArchivItem_Map::load(std::istream& file, bool onlyHeader)
         // Multiplier of 0 means unused block and implies no data
         if(bHeader.multiplier == 0)
         {
-            assert(bHeader.blockLength == 0);
+            if(bHeader.blockLength != 0)
+                return ErrorCode::WRONG_FORMAT;
             push(nullptr);
             continue;
         }
         // Blocksize must match extents
         if(bHeader.blockLength != static_cast<uint32_t>(w) * static_cast<uint32_t>(h))
-        {
-            assert(false);
             return ErrorCode::WRONG_FORMAT;
-        }
         // If there is data, size must match
         if(bHeader.w != w || bHeader.h != h)
-        {
-            assert(false);
             return ErrorCode::WRONG_FORMAT;
-        }
 
         auto layer = getAllocator().create<ArchivItem_Raw>(BobType::Raw);
         if(auto ec = layer->load(file, bHeader.blockLength)) //-V522
@@ -155,14 +150,16 @@ int ArchivItem_Map::write(std::ostream& file) const
     bHeader.blockLength = 0;
 
     libendian::EndianOStreamAdapter<false, std::ostream&> fs(file);
-    for(uint32_t i = 1; i < std::max(15u, uint32_t(size())); ++i)
+    for(unsigned i = 1; i <= NUM_SWD_LAYERS; ++i)
     {
         const auto* layer = dynamic_cast<const ArchivItem_Raw*>(get(i));
         fs << bHeader.id << bHeader.unknown << bHeader.w << bHeader.h;
         if(layer)
         {
+            // A layer whose size doesn't match the header can't be loaded
+            if(layer->getData().size() != size_t(header->getWidth()) * size_t(header->getHeight()))
+                return ErrorCode::WRONG_ARCHIVE;
             fs << uint16_t(1);
-            assert(layer->getData().size() == size_t(header->getWidth()) * size_t(header->getHeight()));
             // Size is written in layer
             ec = layer->write(file, true);
             if(ec)
@@ -196,6 +193,13 @@ void ArchivItem_Map::init(std::unique_ptr<ArchivItem_Map_Header> header)
 const libsiedler2::ArchivItem_Map_Header& ArchivItem_Map::getHeader() const
 {
     const auto* header = static_cast<const ArchivItem_Map_Header*>(get(0));
+    assert(header);
+    return *header;
+}
+
+libsiedler2::ArchivItem_Map_Header& ArchivItem_Map::getHeader()
+{
+    auto* header = static_cast<ArchivItem_Map_Header*>(get(0));
     assert(header);
     return *header;
 }
