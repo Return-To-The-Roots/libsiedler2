@@ -58,7 +58,7 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     std::array<char, 21> author;
     fs.readRaw(author.data(), 20);
     author.back() = '\0';
-    this->author_ = OemToAnsi(author.data());
+    this->author_ = OemToUtf8(author.data());
 
     fs >> playerHQx >> playerHQy;
 
@@ -102,7 +102,7 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     name[nameLen] = '\0';
     fs.setPosition(curPos);
 
-    setName(OemToAnsi(name.data()));
+    setName(OemToUtf8(name.data()));
 
     return (!file) ? ErrorCode::UNEXPECTED_EOF : ErrorCode::NONE;
 }
@@ -125,16 +125,14 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     setChunkId(id, VALID_ID);
     fs << id;
 
-    // Name einlesen
-    std::string tmpName = AnsiToOem(getName().substr(0, 23));
-    std::array<char, 24> name;
-    std::copy(tmpName.begin(), tmpName.end(), name.begin());
-    std::fill(name.begin() + tmpName.length(), name.end(), '\0');
+    const std::string oemName = Utf8ToOem(getName()).substr(0, maxNameLength);
+    std::array<char, maxNameLength + 1> name{};
+    std::copy(oemName.begin(), oemName.end(), name.begin());
     fs << name;
     // Actual map name length is only 20 bytes. The width and height is used for unlimited play only to display the size
     // We use it if the name (including trailing zero) fit into this space, otherwise we overwrite the size with the map
     // name
-    if(tmpName.length() < 20)
+    if(oemName.length() < 20)
     {
         fs.setPositionRel(-4);
         fs << width << height;
@@ -142,11 +140,9 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
 
     fs << gfxset << numPlayers;
 
-    // Autor einlesen
-    tmpName = AnsiToOem(author_.substr(0, 19));
-    std::array<char, 20> author;
-    std::copy(tmpName.begin(), tmpName.end(), author.begin());
-    std::fill(author.begin() + tmpName.length(), author.end(), '\0');
+    const std::string oemAuthor = Utf8ToOem(author_).substr(0, maxAuthorLength);
+    std::array<char, maxAuthorLength + 1> author{};
+    std::copy(oemAuthor.begin(), oemAuthor.end(), author.begin());
     fs << author << playerHQx << playerHQy;
 
     fs << isInvalid; // This should be checked, but it seems some editors wrongly leave it set

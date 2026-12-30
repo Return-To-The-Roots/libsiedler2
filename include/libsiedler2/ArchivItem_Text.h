@@ -30,7 +30,7 @@ public:
     std::string getFileText(bool conversion) const;
 
     /// Set the text.
-    /// If convertFromOem is true, the text will be converted from OEM format including @@->\n replacement
+    /// If convertFromOem is true, the text will be converted from OEM to ANSI including @@->\n replacement
     /// Otherwise the text will only be canonicalized, i.e. \r and \r\n will be replaced by \n
     void setText(const std::string& text, bool convertFromOem = false);
 

@@ -27,12 +27,20 @@ struct MapArea
     uint32_t size = 0;
 };
 
-/// Klasse für einen Mapheader.
+/// Header of a map file.
+/// The file contains the name and the author as OEM (CP437).
+/// This class stores them as UTF-8 instead of ANSI because ANSI cannot represent all OEM characters.
 class ArchivItem_Map_Header : public ArchivItem
 {
 public:
     /// Maximum number of players supported in the map header
     static constexpr unsigned maxPlayers = 7; // S2 supports only 7 players
+
+    /// Maximum number of characters that write() stores for the name.
+    /// Names with more than 19 characters overwrite the size that S2 shows for the map
+    static constexpr unsigned maxNameLength = 23;
+    /// Maximum number of characters that write() stores for the author
+    static constexpr unsigned maxAuthorLength = 19;
 
     /// The map file always contains this many areas, unused ones have the type Unused
     static constexpr unsigned maxAreas = 250;
@@ -45,7 +53,8 @@ public:
 
     /// lädt den Mapheader aus einer Datei.
     int load(std::istream& file);
-    /// schreibt den Mapheader in eine Datei.
+    /// Write the header to a file.
+    /// Characters in the name and the author that don't exist in OEM become a similar one or '?'
     int write(std::ostream& file) const;
 
     uint16_t getWidth() const;
