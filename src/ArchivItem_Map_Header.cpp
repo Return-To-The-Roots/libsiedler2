@@ -58,7 +58,7 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     std::array<char, 21> author;
     fs.readRaw(author.data(), 20);
     author.back() = '\0';
-    this->author_ = OemToUtf8(author.data());
+    this->author_ = author.data();
 
     fs >> playerHQx >> playerHQy;
 
@@ -102,7 +102,7 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     name[nameLen] = '\0';
     fs.setPosition(curPos);
 
-    setName(OemToUtf8(name.data()));
+    ArchivItem::setName(name.data());
 
     return (!file) ? ErrorCode::UNEXPECTED_EOF : ErrorCode::NONE;
 }
@@ -125,8 +125,8 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     setChunkId(id, VALID_ID);
     fs << id;
 
-    const std::string oemName = Utf8ToOem(getName()).substr(0, maxNameLength);
-    std::array<char, maxNameLength + 1> name{};
+    std::array<char, 24> name{};
+    const std::string oemName = ArchivItem::getName().substr(0, name.size() - 1);
     std::copy(oemName.begin(), oemName.end(), name.begin());
     fs << name;
     // Actual map name length is only 20 bytes. The width and height is used for unlimited play only to display the size
@@ -140,8 +140,8 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
 
     fs << gfxset << numPlayers;
 
-    const std::string oemAuthor = Utf8ToOem(author_).substr(0, maxAuthorLength);
-    std::array<char, maxAuthorLength + 1> author{};
+    const std::string oemAuthor = author_.substr(0, maxTextLength);
+    std::array<char, maxTextLength + 1> author{};
     std::copy(oemAuthor.begin(), oemAuthor.end(), author.begin());
     fs << author << playerHQx << playerHQy;
 
@@ -161,6 +161,16 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     fs << height;
 
     return (!file) ? ErrorCode::UNEXPECTED_EOF : ErrorCode::NONE;
+}
+
+void libsiedler2::ArchivItem_Map_Header::setName(const std::string& name)
+{
+    ArchivItem::setName(Utf8ToOem(name));
+}
+
+std::string libsiedler2::ArchivItem_Map_Header::getName() const
+{
+    return OemToUtf8(ArchivItem::getName());
 }
 
 /**
@@ -238,9 +248,9 @@ void libsiedler2::ArchivItem_Map_Header::setNumPlayers(uint8_t numPlayers)
 /**
  *  liefert den Autor der Map.
  */
-const std::string& libsiedler2::ArchivItem_Map_Header::getAuthor() const
+std::string libsiedler2::ArchivItem_Map_Header::getAuthor() const
 {
-    return author_;
+    return OemToUtf8(author_);
 }
 
 /**
@@ -250,7 +260,7 @@ const std::string& libsiedler2::ArchivItem_Map_Header::getAuthor() const
  */
 void libsiedler2::ArchivItem_Map_Header::setAuthor(const std::string& author)
 {
-    this->author_ = author;
+    this->author_ = Utf8ToOem(author);
 }
 
 /**

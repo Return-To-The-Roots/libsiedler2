@@ -186,8 +186,8 @@ BOOST_AUTO_TEST_CASE(NameAndAuthorAreUtf8)
 {
     constexpr size_t namePos = 10;
     constexpr size_t authorPos = 36;
-    constexpr auto maxNameLength = libsiedler2::ArchivItem_Map_Header::maxNameLength;
-    constexpr auto maxAuthorLength = libsiedler2::ArchivItem_Map_Header::maxAuthorLength;
+    constexpr unsigned maxNameLength = 23; // Longer than S2 supports, overwrites the map size
+    constexpr unsigned maxAuthorLength = libsiedler2::ArchivItem_Map_Header::maxTextLength;
 
     const auto writeHeader = [](const std::string& name, const std::string& author) {
         libsiedler2::ArchivItem_Map_Header header;
@@ -239,6 +239,13 @@ BOOST_AUTO_TEST_CASE(NameAndAuthorAreUtf8)
     std::ostringstream file;
     BOOST_TEST_REQUIRE(header.write(file) == 0);
     BOOST_TEST((file.str() == content));
+
+    // Replaced characters are visible before saving, also when using the base class
+    libsiedler2::ArchivItem_Map_Header header2;
+    header2.setName("\xC3\x81vila \xE2\x82\xAC");
+    header2.setAuthor("\xC3\x81vila \xE2\x82\xAC");
+    BOOST_TEST(static_cast<const libsiedler2::ArchivItem&>(header2).getName() == "Avila ?");
+    BOOST_TEST(header2.getAuthor() == "Avila ?");
 }
 
 BOOST_AUTO_TEST_CASE(ReadDamagedMap)

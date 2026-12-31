@@ -28,19 +28,16 @@ struct MapArea
 };
 
 /// Header of a map file.
-/// The file contains the name and the author as OEM (CP437).
-/// This class stores them as UTF-8 instead of ANSI because ANSI cannot represent all OEM characters.
+/// The name and the author are stored as OEM (CP437), as in the file.
+/// They are returned and set as UTF-8 instead of ANSI because ANSI cannot represent all OEM characters.
 class ArchivItem_Map_Header : public ArchivItem
 {
 public:
     /// Maximum number of players supported in the map header
     static constexpr unsigned maxPlayers = 7; // S2 supports only 7 players
 
-    /// Maximum number of characters that write() stores for the name.
-    /// Names with more than 19 characters overwrite the size that S2 shows for the map
-    static constexpr unsigned maxNameLength = 23;
-    /// Maximum number of characters that write() stores for the author
-    static constexpr unsigned maxAuthorLength = 19;
+    /// Maximum number of characters that S2 supports for the name and for the author
+    static constexpr unsigned maxTextLength = 19;
 
     /// The map file always contains this many areas, unused ones have the type Unused
     static constexpr unsigned maxAreas = 250;
@@ -54,8 +51,12 @@ public:
     /// lädt den Mapheader aus einer Datei.
     int load(std::istream& file);
     /// Write the header to a file.
-    /// Characters in the name and the author that don't exist in OEM become a similar one or '?'
     int write(std::ostream& file) const;
+
+    /// Set the name from UTF-8. Characters that don't exist in OEM become a similar one or '?'
+    void setName(const std::string& name) override;
+    /// Return the name as UTF-8
+    std::string getName() const override;
 
     uint16_t getWidth() const;
     void setWidth(uint16_t width);
@@ -69,7 +70,9 @@ public:
     uint8_t getNumPlayers() const;
     void setNumPlayers(uint8_t numPlayers);
 
-    const std::string& getAuthor() const;
+    /// Return the author as UTF-8
+    std::string getAuthor() const;
+    /// Set the author from UTF-8. Characters that don't exist in OEM become a similar one or '?'
     void setAuthor(const std::string& author);
 
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
@@ -93,7 +96,7 @@ private:
     uint16_t height = 0;
     uint8_t gfxset = 0;
     uint8_t numPlayers = 0;
-    std::string author_;
+    std::string author_; // OEM
     std::array<uint16_t, maxPlayers> playerHQx{}, playerHQy{};
     uint8_t isInvalid = 0;
     std::array<uint8_t, maxPlayers> playerFaces{};
