@@ -87,23 +87,23 @@ std::string OemToUtf8(const std::string& from)
     for(const char c : from)
     {
         const auto byte = static_cast<uint8_t>(c);
-        utf32 += (byte < 128) ? static_cast<char32_t>(byte) : oem2utf32_tab[byte - 128];
+        utf32 += (byte < 0x80) ? static_cast<char32_t>(byte) : oem2utf32_tab[byte - 0x80];
     }
     return s25util::utf32to8(utf32);
 }
 
 /// Convert a UTF-32 character to OEM. If it doesn't exist there, return a similar one or '?'
-static uint8_t utf32ToOem(char32_t c)
+static char utf32ToOem(char32_t c)
 {
-    if(c < 128)
-        return static_cast<uint8_t>(c);
+    if(c < 0x80)
+        return static_cast<char>(c);
     const auto it = std::find(oem2utf32_tab.begin(), oem2utf32_tab.end(), c);
     if(it != oem2utf32_tab.end())
-        return static_cast<uint8_t>(it - oem2utf32_tab.begin() + 128);
+        return static_cast<char>(it - oem2utf32_tab.begin() + 0x80);
     // ANSI and UTF-32 are the same from 0xA0 to 0xFF, so the ANSI table provides the similar characters.
     // Skip missing entries (0) and control characters
-    if(c >= 0xA0 && c <= 0xFF && ansi2oem_tab[c - 128] >= ' ')
-        return ansi2oem_tab[c - 128];
+    if(c >= 0xA0 && c <= 0xFF && ansi2oem_tab[c - 0x80] >= ' ')
+        return static_cast<char>(ansi2oem_tab[c - 0x80]);
     return '?';
 }
 
@@ -111,7 +111,7 @@ std::string Utf8ToOem(const std::string& from)
 {
     std::string result;
     for(const char32_t c : s25util::utf8to32(from))
-        result += static_cast<char>(utf32ToOem(c));
+        result += utf32ToOem(c);
     return result;
 }
 
