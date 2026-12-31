@@ -19,6 +19,8 @@
  */
 
 const char VALID_ID[11] = "WORLD_V1.0";
+/// Size of the name and of the author in the file, including the null terminator
+constexpr unsigned textFieldSize = libsiedler2::ArchivItem_Map_Header::maxTextLength + 1;
 
 libsiedler2::ArchivItem_Map_Header::ArchivItem_Map_Header() : ArchivItem(BobType::MapHeader) {}
 
@@ -49,15 +51,15 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     // Read name. Either 20B + width/height (2B each) or up to 24B in files where the name overwrote the size
     // Ignore it for now and come back later
     long namePos = fs.getPosition();
-    fs.setPositionRel(maxTextLength);
+    fs.setPositionRel(textFieldSize);
     uint16_t posWidth, posHeight;
     fs >> posWidth >> posHeight;
 
     fs >> gfxset >> numPlayers;
 
     // The null terminator is missing if all 20 bytes are used
-    std::array<char, maxTextLength + 1> author;
-    fs.readRaw(author.data(), maxTextLength);
+    std::array<char, textFieldSize + 1> author;
+    fs.readRaw(author.data(), textFieldSize);
     author.back() = '\0';
     this->author_ = author.data();
 
@@ -92,7 +94,7 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     // What name format do we have?
     size_t nameLen;
     if(width == posWidth && height == posHeight)
-        nameLen = maxTextLength;
+        nameLen = textFieldSize;
     else
         nameLen = 24;
     long curPos = fs.getPosition();
@@ -127,16 +129,15 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     fs << id;
 
     const std::string oemName = ArchivItem::getName().substr(0, maxTextLength);
-    std::array<char, maxTextLength> name{};
+    std::array<char, textFieldSize> name{};
     std::copy(oemName.begin(), oemName.end(), name.begin());
-    // Always write the size after the 20-byte name; S2 needs it to start the map in unlimited play.
-    // Keep 20-character names without a null terminator instead of truncating them or overwriting the size
+    // Size used by S2 for unlimited play
     fs << name << width << height;
 
     fs << gfxset << numPlayers;
 
     const std::string oemAuthor = author_.substr(0, maxTextLength);
-    std::array<char, maxTextLength> author{};
+    std::array<char, textFieldSize> author{};
     std::copy(oemAuthor.begin(), oemAuthor.end(), author.begin());
     fs << author << playerHQx << playerHQy;
 

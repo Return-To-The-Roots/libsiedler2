@@ -37,8 +37,8 @@ public:
     static constexpr unsigned maxPlayers = 7; // S2 supports only 7 players
 
     /// Maximum number of characters that write() stores for the name or author.
-    /// At this length, the text has no null terminator in the file, so S2 may show extra characters
-    static constexpr unsigned maxTextLength = 20;
+    /// The file has space for one more, but S2 needs a null terminator there and may crash without it
+    static constexpr unsigned maxTextLength = 19;
 
     /// The map file always contains this many areas, unused ones have the type Unused
     static constexpr unsigned maxAreas = 250;

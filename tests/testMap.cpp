@@ -47,7 +47,7 @@ BOOST_AUTO_TEST_CASE(ReadWriteWLD)
 
 BOOST_AUTO_TEST_CASE(ReadFaultyWLD)
 {
-    // Copy of map.wld but has an extra word
+    // Copy of map.wld but has an extra word and a name without a null terminator
     const bfs::path mapPath = libsiedler2::test::inputPath / "faultyMap.wld";
     const bfs::path mapOutPath = libsiedler2::test::outputPath / "faultyMap.wld";
     const bfs::path okMapPath = libsiedler2::test::inputPath / "map.wld";
@@ -187,6 +187,7 @@ BOOST_AUTO_TEST_CASE(NameAndAuthorAreUtf8)
     constexpr size_t namePos = 10;
     constexpr size_t authorPos = 36;
     constexpr auto maxTextLength = libsiedler2::ArchivItem_Map_Header::maxTextLength;
+    constexpr auto textFieldSize = maxTextLength + 1;
     const std::string sizeField = "\x20\x01\x40\x03";
 
     const auto writeHeader = [](const std::string& name, const std::string& author) {
@@ -208,24 +209,32 @@ BOOST_AUTO_TEST_CASE(NameAndAuthorAreUtf8)
     const auto oemUmlauts = [](size_t count) { return std::string(count, '\x84'); };
 
     // The length is limited by the characters in the file, not by the bytes in UTF-8.
-    // The name is always followed by the map size
+    // Both texts always have a null terminator, and the name is followed by the map size
     for(const unsigned length : {1u, maxTextLength - 1, maxTextLength, maxTextLength + 1})
     {
         const std::string utf8Umlauts = libsiedler2::OemToUtf8(oemUmlauts(length));
         const std::string content = writeHeader(utf8Umlauts, utf8Umlauts);
         const std::string expectedOemText = oemUmlauts(std::min(length, maxTextLength));
         std::string expectedField = expectedOemText;
-        expectedField.resize(maxTextLength);
-        BOOST_TEST(content.substr(namePos, maxTextLength + sizeField.size()) == expectedField + sizeField);
-        BOOST_TEST(content.substr(authorPos, maxTextLength) == expectedField);
+        expectedField.resize(textFieldSize);
+        BOOST_TEST(content.substr(namePos, textFieldSize + sizeField.size()) == expectedField + sizeField);
+        BOOST_TEST(content.substr(authorPos, textFieldSize) == expectedField);
 
         const auto header = loadHeader(content);
         BOOST_TEST(header.getName() == libsiedler2::OemToUtf8(expectedOemText));
         BOOST_TEST(header.getAuthor() == libsiedler2::OemToUtf8(expectedOemText));
     }
 
+    // Texts without a null terminator are loaded completely
+    std::string content = writeHeader("", "");
+    content.replace(namePos, textFieldSize, oemUmlauts(textFieldSize));
+    content.replace(authorPos, textFieldSize, oemUmlauts(textFieldSize));
+    const auto fullHeader = loadHeader(content);
+    BOOST_TEST(fullHeader.getName() == libsiedler2::OemToUtf8(oemUmlauts(textFieldSize)));
+    BOOST_TEST(fullHeader.getAuthor() == libsiedler2::OemToUtf8(oemUmlauts(textFieldSize)));
+
     // Characters that don't exist in ANSI are kept too: Greek alpha and the block character
-    std::string content = writeHeader("Maps", "Author");
+    content = writeHeader("Maps", "Author");
     content.replace(namePos, 4, "M\xE0\xDBs");
     content.replace(authorPos, 6, "\xDButho\xE0");
     const auto header = loadHeader(content);
@@ -255,7 +264,7 @@ BOOST_AUTO_TEST_CASE(RestoresSizeOverwrittenByName)
 
     // The name uses the 4 bytes of the size too
     std::string longName = "Countryside by a River";
-    longName.resize(libsiedler2::ArchivItem_Map_Header::maxTextLength + 4);
+    longName.resize(24);
     std::string content = okFile.str();
     content.replace(namePos, longName.size(), longName);
     std::istringstream faultyFile(content);
