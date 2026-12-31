@@ -8,6 +8,7 @@
 #include "oem.h"
 #include "libendian/EndianIStreamAdapter.h"
 #include "libendian/EndianOStreamAdapter.h"
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -45,18 +46,18 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     if(!fs || !isChunk(id, VALID_ID))
         return ErrorCode::WRONG_HEADER;
 
-    // Read name. Either 20B + width/height (2B each) or 24B
+    // Read name. Either 20B + width/height (2B each) or up to 24B in files where the name overwrote the size
     // Ignore it for now and come back later
     long namePos = fs.getPosition();
-    fs.setPositionRel(20);
+    fs.setPositionRel(maxTextLength);
     uint16_t posWidth, posHeight;
     fs >> posWidth >> posHeight;
 
     fs >> gfxset >> numPlayers;
 
-    // 20B, should include nullptr
-    std::array<char, 21> author;
-    fs.readRaw(author.data(), 20);
+    // The null terminator is missing if all 20 bytes are used
+    std::array<char, maxTextLength + 1> author;
+    fs.readRaw(author.data(), maxTextLength);
     author.back() = '\0';
     this->author_ = author.data();
 
@@ -91,12 +92,12 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     // What name format do we have?
     size_t nameLen;
     if(width == posWidth && height == posHeight)
-        nameLen = 20;
+        nameLen = maxTextLength;
     else
         nameLen = 24;
     long curPos = fs.getPosition();
     fs.setPosition(namePos);
-    // It should include a nullptr terminator, but we have to make sure
+    // The null terminator may be missing, so add one
     std::array<char, 25> name;
     fs.readRaw(name.data(), nameLen);
     name[nameLen] = '\0';
@@ -125,23 +126,17 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     setChunkId(id, VALID_ID);
     fs << id;
 
-    std::array<char, 24> name{};
-    const std::string oemName = ArchivItem::getName().substr(0, name.size() - 1);
+    const std::string oemName = ArchivItem::getName().substr(0, maxTextLength);
+    std::array<char, maxTextLength> name{};
     std::copy(oemName.begin(), oemName.end(), name.begin());
-    fs << name;
-    // Actual map name length is only 20 bytes. The width and height is used for unlimited play only to display the size
-    // We use it if the name (including trailing zero) fit into this space, otherwise we overwrite the size with the map
-    // name
-    if(oemName.length() < 20)
-    {
-        fs.setPositionRel(-4);
-        fs << width << height;
-    }
+    // Always write the size after the 20-byte name; S2 needs it to start the map in unlimited play.
+    // Keep 20-character names without a null terminator instead of truncating them or overwriting the size
+    fs << name << width << height;
 
     fs << gfxset << numPlayers;
 
     const std::string oemAuthor = author_.substr(0, maxTextLength);
-    std::array<char, maxTextLength + 1> author{};
+    std::array<char, maxTextLength> author{};
     std::copy(oemAuthor.begin(), oemAuthor.end(), author.begin());
     fs << author << playerHQx << playerHQy;
 
