@@ -21,9 +21,9 @@ public:
     /// liefert den Bobtype des Items.
     BobType getBobType() const { return bobtype_; }
     /// Set the name if the item
-    void setName(const std::string& name) { name_ = name; }
+    virtual void setName(const std::string& name) { name_ = name; }
     /// Return the name of the item
-    std::string getName() const { return name_; }
+    virtual std::string getName() const { return name_; }
 
 protected:
     ArchivItem(const ArchivItem&) = default;

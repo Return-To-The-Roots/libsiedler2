@@ -8,6 +8,7 @@
 #include "oem.h"
 #include "libendian/EndianIStreamAdapter.h"
 #include "libendian/EndianOStreamAdapter.h"
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -18,6 +19,8 @@
  */
 
 const char VALID_ID[11] = "WORLD_V1.0";
+/// Size of the name and of the author in the file, including the null terminator
+constexpr unsigned textFieldSize = libsiedler2::ArchivItem_Map_Header::maxTextLength + 1;
 
 libsiedler2::ArchivItem_Map_Header::ArchivItem_Map_Header() : ArchivItem(BobType::MapHeader) {}
 
@@ -45,20 +48,20 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     if(!fs || !isChunk(id, VALID_ID))
         return ErrorCode::WRONG_HEADER;
 
-    // Read name. Either 20B + width/height (2B each) or 24B
+    // Read name. Either 20B + width/height (2B each) or up to 24B in files where the name overwrote the size
     // Ignore it for now and come back later
     long namePos = fs.getPosition();
-    fs.setPositionRel(20);
+    fs.setPositionRel(textFieldSize);
     uint16_t posWidth, posHeight;
     fs >> posWidth >> posHeight;
 
     fs >> gfxset >> numPlayers;
 
-    // 20B, should include nullptr
-    std::array<char, 21> author;
-    fs.readRaw(author.data(), 20);
+    // The null terminator is missing if all 20 bytes are used
+    std::array<char, textFieldSize + 1> author;
+    fs.readRaw(author.data(), textFieldSize);
     author.back() = '\0';
-    this->author_ = OemToAnsi(author.data());
+    this->author_ = author.data();
 
     fs >> playerHQx >> playerHQy;
 
@@ -91,18 +94,18 @@ int libsiedler2::ArchivItem_Map_Header::load(std::istream& file)
     // What name format do we have?
     size_t nameLen;
     if(width == posWidth && height == posHeight)
-        nameLen = 20;
+        nameLen = textFieldSize;
     else
         nameLen = 24;
     long curPos = fs.getPosition();
     fs.setPosition(namePos);
-    // It should include a nullptr terminator, but we have to make sure
+    // The null terminator may be missing, so add one
     std::array<char, 25> name;
     fs.readRaw(name.data(), nameLen);
     name[nameLen] = '\0';
     fs.setPosition(curPos);
 
-    setName(OemToAnsi(name.data()));
+    ArchivItem::setName(name.data());
 
     return (!file) ? ErrorCode::UNEXPECTED_EOF : ErrorCode::NONE;
 }
@@ -125,28 +128,17 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     setChunkId(id, VALID_ID);
     fs << id;
 
-    // Name einlesen
-    std::string tmpName = AnsiToOem(getName().substr(0, 23));
-    std::array<char, 24> name;
-    std::copy(tmpName.begin(), tmpName.end(), name.begin());
-    std::fill(name.begin() + tmpName.length(), name.end(), '\0');
-    fs << name;
-    // Actual map name length is only 20 bytes. The width and height is used for unlimited play only to display the size
-    // We use it if the name (including trailing zero) fit into this space, otherwise we overwrite the size with the map
-    // name
-    if(tmpName.length() < 20)
-    {
-        fs.setPositionRel(-4);
-        fs << width << height;
-    }
+    const std::string oemName = ArchivItem::getName().substr(0, maxTextLength);
+    std::array<char, textFieldSize> name{};
+    std::copy(oemName.begin(), oemName.end(), name.begin());
+    // Size used by S2 for unlimited play
+    fs << name << width << height;
 
     fs << gfxset << numPlayers;
 
-    // Autor einlesen
-    tmpName = AnsiToOem(author_.substr(0, 19));
-    std::array<char, 20> author;
-    std::copy(tmpName.begin(), tmpName.end(), author.begin());
-    std::fill(author.begin() + tmpName.length(), author.end(), '\0');
+    const std::string oemAuthor = author_.substr(0, maxTextLength);
+    std::array<char, textFieldSize> author{};
+    std::copy(oemAuthor.begin(), oemAuthor.end(), author.begin());
     fs << author << playerHQx << playerHQy;
 
     fs << isInvalid; // This should be checked, but it seems some editors wrongly leave it set
@@ -165,6 +157,16 @@ int libsiedler2::ArchivItem_Map_Header::write(std::ostream& file) const
     fs << height;
 
     return (!file) ? ErrorCode::UNEXPECTED_EOF : ErrorCode::NONE;
+}
+
+void libsiedler2::ArchivItem_Map_Header::setName(const std::string& name)
+{
+    ArchivItem::setName(Utf8ToOem(name));
+}
+
+std::string libsiedler2::ArchivItem_Map_Header::getName() const
+{
+    return OemToUtf8(ArchivItem::getName());
 }
 
 /**
@@ -242,9 +244,9 @@ void libsiedler2::ArchivItem_Map_Header::setNumPlayers(uint8_t numPlayers)
 /**
  *  liefert den Autor der Map.
  */
-const std::string& libsiedler2::ArchivItem_Map_Header::getAuthor() const
+std::string libsiedler2::ArchivItem_Map_Header::getAuthor() const
 {
-    return author_;
+    return OemToUtf8(author_);
 }
 
 /**
@@ -254,7 +256,7 @@ const std::string& libsiedler2::ArchivItem_Map_Header::getAuthor() const
  */
 void libsiedler2::ArchivItem_Map_Header::setAuthor(const std::string& author)
 {
-    this->author_ = author;
+    this->author_ = Utf8ToOem(author);
 }
 
 /**
