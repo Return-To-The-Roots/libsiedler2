@@ -97,6 +97,7 @@ static char utf32ToOem(char32_t c)
 {
     if(c < 0x80)
         return static_cast<char>(c);
+    // NOLINTNEXTLINE(readability-qualified-auto)
     const auto it = std::find(oem2utf32_tab.begin(), oem2utf32_tab.end(), c);
     if(it != oem2utf32_tab.end())
         return static_cast<char>(it - oem2utf32_tab.begin() + 0x80);
